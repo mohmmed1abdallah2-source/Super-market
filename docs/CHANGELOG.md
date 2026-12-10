@@ -390,3 +390,11 @@ The format follows Keep a Changelog. Version numbers will be assigned when relea
 - Tightened Sync Batch permission evaluation: ordinary create operations require create permission, while batches containing stocktake approval, disposal approval or stock transfer require approval permission. The request body is replayed unchanged to the route handler after middleware inspection.
 - Added middleware regression tests for ordinary staff sync and rejection of staff approval batches.
 - GitHub Actions run #45481811752 passed on code commit `93b4399c8825b200d8926ec38a1c8f694bbc6ac5`: migrations 001–004 and rollback-only SQL assertions passed on disposable PostgreSQL 18; Dart analysis passed; all 24 control-plane tests passed. No production database or deployment changes.
+
+## 2026-12-10 — Build and server integration-test fixes
+
+- Fixed voucher posting to treat legacy NULL cash balances as zero when validating the opening balance and applying the cash movement; monetary calculations remain exact decimal operations.
+- Made fridge temperature-log note normalization explicit and persisted it through a simple named SQL parameter; the API result now includes the stored note.
+- Updated sales/sync route tests to cover route-level branch context only. Account-session authentication, active-store membership, branch ownership and role enforcement are tested at the outer Control Plane middleware boundary in `control_plane_operational_access_test.dart`; obsolete route-local branch-token expectations were removed.
+- The initial Flutter validation run built Web and Android artifacts and passed Flutter analysis/tests. Its server suite exposed the issues above; fixes were committed to this branch and a fresh full validation run was queued. Windows packaging and the corrected server integration suite remain subject to the new run result.
+- No production database, secrets, deployment or default branch was modified.
