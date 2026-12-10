@@ -214,6 +214,7 @@ final class PostgresInventoryApprovalRepository {
         : DateTime.parse(measuredAtValue.toString()).toUtc();
     final location = payload['locationId']?.toString();
     final user = payload['recordedByUserId']?.toString();
+    final note = (payload['note'] ?? payload['notes'] ?? '').toString();
 
     final warehouseRows = await ctx.mappedResultsQuery(
       '''SELECT id FROM warehouses
@@ -253,7 +254,7 @@ final class PostgresInventoryApprovalRepository {
       '''INSERT INTO fridge_temp_logs
         (id,branch_id,warehouse_id,location_id,temperature_c,measured_at,
          recorded_by_user_id,note)
-       VALUES (@id,@branch,@warehouse,@location,@temperature,@measuredAt,@user,@noteText)''',
+       VALUES (@id,@branch,@warehouse,@location,@temperature,@measuredAt,@user,@note)''',
       substitutionValues: {
         'id': id,
         'branch': branchId,
@@ -262,7 +263,7 @@ final class PostgresInventoryApprovalRepository {
         'temperature': temperature.toFixedString(),
         'measuredAt': measuredAt,
         'user': user == null || user.isEmpty ? null : user,
-        'noteText': (payload['note'] ?? payload['notes'])?.toString() ?? '',
+        'note': note,
       },
     );
     return {
@@ -270,6 +271,7 @@ final class PostgresInventoryApprovalRepository {
       'warehouseId': warehouse,
       'temperatureC': temperature.toFixedString(),
       'measuredAt': measuredAt.toIso8601String(),
+      'note': note,
     };
   }
 
