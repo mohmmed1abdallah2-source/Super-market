@@ -219,7 +219,7 @@ class PostgresLedgerRepository implements LedgerRepository {
 
       final cashRows = await ctx.mappedResultsQuery(
         '''SELECT id::text AS id, gl_account_id::text AS "glAccountId",
-                  current_balance::text AS "currentBalance", account_kind AS "accountKind"
+                  COALESCE(current_balance, 0)::text AS "currentBalance", account_kind AS "accountKind"
            FROM cash_accounts
            WHERE id = @cash AND branch_id = @branch AND is_active = TRUE
            FOR UPDATE''',
@@ -294,7 +294,7 @@ class PostgresLedgerRepository implements LedgerRepository {
       );
 
       await ctx.execute(
-        '''UPDATE cash_accounts SET current_balance = current_balance + @delta,
+        '''UPDATE cash_accounts SET current_balance = COALESCE(current_balance, 0) + @delta,
            updated_at = @now WHERE id = @id''',
         substitutionValues: {
           'delta': (isReceipt ? command.amount : -command.amount).toFixedString(),
