@@ -17,40 +17,36 @@ void main() {
       postSale: PostSaleInvoiceUseCase(repository),
       listSalesInvoices: ListSalesInvoicesUseCase(repository),
       processBatch: ProcessSyncBatchUseCase(repository),
-      branchTokens: const {
-        'branch-a': 'token-a',
-        'branch-b': 'token-b',
-      },
+      branchTokens: const {},
     );
     handler = routes.router;
   });
 
-  test('rejects a request without branch credentials', () async {
+  test('route rejects a request without branch context before repository access', () async {
     final response = await handler(
       Request('GET', Uri.parse('http://localhost/v1/sales/invoices')),
     );
 
-    expect(response.statusCode, 401);
+    expect(response.statusCode, 422);
     expect(repository.lastReadBranch, isNull);
   });
 
-  test('rejects a token belonging to a different branch', () async {
+  test('route scopes reads using branch context supplied by outer access middleware', () async {
     final response = await handler(
       Request(
         'GET',
         Uri.parse('http://localhost/v1/sales/invoices'),
         headers: const {
           'x-branch-id': 'branch-a',
-          'authorization': 'Bearer token-b',
         },
       ),
     );
 
-    expect(response.statusCode, 401);
-    expect(repository.lastReadBranch, isNull);
+    expect(response.statusCode, 200);
+    expect(repository.lastReadBranch, 'branch-a');
   });
 
-  test('valid branch token scopes invoice reads to its configured branch', () async {
+  test('branch context reaches invoice reads', () async {
     final response = await handler(
       Request(
         'GET',
@@ -66,14 +62,13 @@ void main() {
     expect(repository.lastReadBranch, 'branch-a');
   });
 
-  test('valid branch token scopes Sync Batch to its configured branch', () async {
+  test('branch context reaches Sync Batch', () async {
     final response = await handler(
       Request(
         'POST',
         Uri.parse('http://localhost/v1/sync/batch'),
         headers: const {
           'x-branch-id': 'branch-b',
-          'authorization': 'Bearer token-b',
           'idempotency-key': 'route-auth-test-key-0001',
           'content-type': 'application/json',
         },
